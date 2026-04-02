@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management System | PROG2005 Part 1</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>📦 Inventory Management System</h1>
+            <p class="subtitle">PROG2005 - Part 1 | TypeScript Application</p>
+            <p class="author">Author: Hanyu Man (whw343)</p>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="nav-tab active" onclick="showAllItems()">All Items</button>
+            <button class="nav-tab" onclick="showPopularItems()">⭐ Popular Only</button>
+            <button class="nav-tab" onclick="inventoryManager.loadSampleData()">Load Sample Data</button>
+        </nav>
+
+        <!-- Message Box -->
+        <div id="messageBox" class="message-box" style="display: none;"></div>
+
+        <!-- Search Section -->
+        <section class="search-section">
+            <label for="searchInput">🔍 Search Items:</label>
+            <input type="text" id="searchInput" placeholder="Enter item name to search..." class="search-input">
+            <span id="itemCount" class="item-count">Total Items: 0</span>
+        </section>
+
+        <!-- Item Form -->
+        <section id="itemForm" class="form-section">
+            <h2>Add / Edit Item</h2>
+            <form id="itemFormElement">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="itemId">Item ID *</label>
+                        <input type="text" id="itemId" required placeholder="e.g., ELEC001">
+                    </div>
+                    <div class="form-group">
+                        <label for="itemName">Item Name *</label>
+                        <input type="text" id="itemName" required placeholder="e.g., Samsung TV 55&quot;">
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category *</label>
+                        <select id="category" required>
+                            <option value="">Select Category</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="quantity">Quantity *</label>
+                        <input type="number" id="quantity" required min="0" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="price">Price ($) *</label>
+                        <input type="number" id="price" required min="0" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="supplierName">Supplier Name *</label>
+                        <input type="text" id="supplierName" required placeholder="e.g., TechDistributors Inc">
+                    </div>
+                    <div class="form-group">
+                        <label for="stockStatus">Stock Status *</label>
+                        <select id="stockStatus" required>
+                            <option value="">Select Status</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="popularItem">Popular Item *</label>
+                        <select id="popularItem" required>
+                            <option value="">Select</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group full-width">
+                    <label for="comment">Comment (Optional)</label>
+                    <textarea id="comment" rows="3" placeholder="Additional notes about this item..."></textarea>
+                </div>
+                <div class="form-buttons">
+                    <button type="button" id="submitBtn" class="btn btn-primary" onclick="handleSubmit()">Add Item</button>
+                    <button type="button" id="cancelBtn" class="btn btn-secondary" style="display: none;" onclick="inventoryManager.cancelEdit()">Cancel</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Inventory Table -->
+        <section class="table-section">
+            <h2>📋 Inventory Items</h2>
+            <div class="table-wrapper">
+                <table id="inventoryTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                            <th>Supplier</th>
+                            <th>Status</th>
+                            <th>Popular</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody">
+                        <!-- Items will be populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>PROG2005 Programming Mobile Systems | Part 1: TypeScript Inventory Management</p>
+            <p>Data is stored in session - refresh to test persistence within session</p>
+        </footer>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <h3>⚠️ Confirm Delete</h3>
+            <p>Are you sure you want to delete item: <strong id="deleteItemName"></strong>?</p>
+            <p class="warning-text">This action cannot be undone.</p>
+            <div class="modal-buttons">
+                <button id="confirmDeleteBtn" class="btn btn-danger">Delete</button>
+                <button id="cancelDeleteBtn" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TypeScript Module -->
+    <script src="js/inventory.js"></script>
+</body>
+</html>
