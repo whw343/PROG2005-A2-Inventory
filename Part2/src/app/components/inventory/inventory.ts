@@ -1,21 +1,21 @@
 /**
  * =====================================================
  * PROG2005 Assignment 2 - Part 2
- * Inventory Component - CRUD Operations
+ * Inventory Component - CRUD Operations with ReactiveForms
  * Author: Hanyu Man (whw343)
  * =====================================================
  */
 
-import { Component, signal, inject } from '@angular/core';
+import { Component, signal, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { InventoryService } from '../../services/inventory.service';
-import { InventoryItem, ItemFormData, StockStatus } from '../../models/inventory.model';
+import { InventoryItem, ItemFormData, StockStatus, Category } from '../../models/inventory.model';
 
 @Component({
     selector: 'app-inventory',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, ReactiveFormsModule],
     template: `
         <div class="inventory-container">
             <header class="page-header">
@@ -33,83 +33,164 @@ import { InventoryItem, ItemFormData, StockStatus } from '../../models/inventory
             <!-- Add/Edit Form -->
             <section class="form-section">
                 <h2>{{ editingItem() ? '✏️ Edit Item' : '➕ Add New Item' }}</h2>
-                <form (ngSubmit)="onSubmit()" class="item-form">
+                
+                <!-- Validation Summary -->
+                @if (itemForm.invalid && itemForm.touched) {
+                    <div class="validation-summary">
+                        <h4>⚠️ Please fix the following errors:</h4>
+                        <ul>
+                            @if (itemForm.get('itemId')?.errors?.['required']) {
+                                <li>Item ID is required</li>
+                            }
+                            @if (itemForm.get('itemId')?.errors?.['pattern']) {
+                                <li>Item ID must follow format: 2-4 letters followed by 3-4 digits (e.g., ELEC001)</li>
+                            }
+                            @if (itemForm.get('itemName')?.errors?.['required']) {
+                                <li>Item Name is required</li>
+                            }
+                            @if (itemForm.get('itemName')?.errors?.['minlength']) {
+                                <li>Item Name must be at least 2 characters</li>
+                            }
+                            @if (itemForm.get('category')?.errors?.['required']) {
+                                <li>Category is required</li>
+                            }
+                            @if (itemForm.get('quantity')?.errors?.['required']) {
+                                <li>Quantity is required</li>
+                            }
+                            @if (itemForm.get('quantity')?.errors?.['min']) {
+                                <li>Quantity must be 0 or greater</li>
+                            }
+                            @if (itemForm.get('price')?.errors?.['required']) {
+                                <li>Price is required</li>
+                            }
+                            @if (itemForm.get('price')?.errors?.['min']) {
+                                <li>Price must be greater than 0</li>
+                            }
+                            @if (itemForm.get('supplierName')?.errors?.['required']) {
+                                <li>Supplier Name is required</li>
+                            }
+                            @if (itemForm.get('supplierName')?.errors?.['minlength']) {
+                                <li>Supplier Name must be at least 2 characters</li>
+                            }
+                            @if (itemForm.get('stockStatus')?.errors?.['required']) {
+                                <li>Stock Status is required</li>
+                            }
+                            @if (itemForm.get('popularItem')?.errors?.['required']) {
+                                <li>Popular Item selection is required</li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <form [formGroup]="itemForm" (ngSubmit)="onSubmit()" class="item-form">
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="itemId">Item ID *</label>
                             <input 
                                 type="text" 
                                 id="itemId" 
-                                [(ngModel)]="formData.itemId" 
-                                name="itemId"
-                                [disabled]="editingItem() !== null"
-                                required
-                                placeholder="e.g., ELEC001">
+                                formControlName="itemId"
+                                placeholder="e.g., ELEC001"
+                                [class.is-invalid]="itemForm.get('itemId')?.invalid && itemForm.get('itemId')?.touched">
+                            @if (itemForm.get('itemId')?.errors?.['required'] && itemForm.get('itemId')?.touched) {
+                                <span class="error-text">Item ID is required</span>
+                            }
+                            @if (itemForm.get('itemId')?.errors?.['pattern'] && itemForm.get('itemId')?.touched) {
+                                <span class="error-text">Format: 2-4 letters + 3-4 digits</span>
+                            }
                         </div>
+                        
                         <div class="form-group">
                             <label for="itemName">Item Name *</label>
                             <input 
                                 type="text" 
                                 id="itemName" 
-                                [(ngModel)]="formData.itemName" 
-                                name="itemName"
-                                required
-                                placeholder="e.g., Samsung TV 55&quot;">
+                                formControlName="itemName"
+                                placeholder="e.g., Samsung TV 55&quot;"
+                                [class.is-invalid]="itemForm.get('itemName')?.invalid && itemForm.get('itemName')?.touched">
+                            @if (itemForm.get('itemName')?.errors?.['required'] && itemForm.get('itemName')?.touched) {
+                                <span class="error-text">Item Name is required</span>
+                            }
+                            @if (itemForm.get('itemName')?.errors?.['minlength'] && itemForm.get('itemName')?.touched) {
+                                <span class="error-text">Minimum 2 characters</span>
+                            }
                         </div>
+                        
                         <div class="form-group">
                             <label for="category">Category *</label>
-                            <select id="category" [(ngModel)]="formData.category" name="category" required>
+                            <select 
+                                id="category" 
+                                formControlName="category"
+                                [class.is-invalid]="itemForm.get('category')?.invalid && itemForm.get('category')?.touched">
                                 <option value="">Select Category</option>
                                 @for (cat of categories; track cat) {
                                     <option [value]="cat">{{ cat }}</option>
                                 }
                             </select>
                         </div>
+                        
                         <div class="form-group">
                             <label for="quantity">Quantity *</label>
                             <input 
                                 type="number" 
                                 id="quantity" 
-                                [(ngModel)]="formData.quantity" 
-                                name="quantity"
-                                required
-                                min="0"
-                                placeholder="0">
+                                formControlName="quantity"
+                                placeholder="0"
+                                [class.is-invalid]="itemForm.get('quantity')?.invalid && itemForm.get('quantity')?.touched">
+                            @if (itemForm.get('quantity')?.errors?.['min'] && itemForm.get('quantity')?.touched) {
+                                <span class="error-text">Must be 0 or greater</span>
+                            }
                         </div>
+                        
                         <div class="form-group">
                             <label for="price">Price ($) *</label>
                             <input 
                                 type="number" 
                                 id="price" 
-                                [(ngModel)]="formData.price" 
-                                name="price"
-                                required
-                                min="0"
+                                formControlName="price"
                                 step="0.01"
-                                placeholder="0.00">
+                                placeholder="0.00"
+                                [class.is-invalid]="itemForm.get('price')?.invalid && itemForm.get('price')?.touched">
+                            @if (itemForm.get('price')?.errors?.['min'] && itemForm.get('price')?.touched) {
+                                <span class="error-text">Must be greater than 0</span>
+                            }
                         </div>
+                        
                         <div class="form-group">
                             <label for="supplierName">Supplier Name *</label>
                             <input 
                                 type="text" 
                                 id="supplierName" 
-                                [(ngModel)]="formData.supplierName" 
-                                name="supplierName"
-                                required
-                                placeholder="e.g., TechDistributors Inc">
+                                formControlName="supplierName"
+                                placeholder="e.g., TechDistributors Inc"
+                                [class.is-invalid]="itemForm.get('supplierName')?.invalid && itemForm.get('supplierName')?.touched">
+                            @if (itemForm.get('supplierName')?.errors?.['required'] && itemForm.get('supplierName')?.touched) {
+                                <span class="error-text">Supplier Name is required</span>
+                            }
+                            @if (itemForm.get('supplierName')?.errors?.['minlength'] && itemForm.get('supplierName')?.touched) {
+                                <span class="error-text">Minimum 2 characters</span>
+                            }
                         </div>
+                        
                         <div class="form-group">
                             <label for="stockStatus">Stock Status *</label>
-                            <select id="stockStatus" [(ngModel)]="formData.stockStatus" name="stockStatus" required>
+                            <select 
+                                id="stockStatus" 
+                                formControlName="stockStatus"
+                                [class.is-invalid]="itemForm.get('stockStatus')?.invalid && itemForm.get('stockStatus')?.touched">
                                 <option value="">Select Status</option>
                                 @for (status of stockStatuses; track status) {
                                     <option [value]="status">{{ status }}</option>
                                 }
                             </select>
                         </div>
+                        
                         <div class="form-group">
                             <label for="popularItem">Popular Item *</label>
-                            <select id="popularItem" [(ngModel)]="formData.popularItem" name="popularItem" required>
+                            <select 
+                                id="popularItem" 
+                                formControlName="popularItem"
+                                [class.is-invalid]="itemForm.get('popularItem')?.invalid && itemForm.get('popularItem')?.touched">
                                 <option value="">Select</option>
                                 @for (opt of popularOptions; track opt) {
                                     <option [value]="opt">{{ opt }}</option>
@@ -117,17 +198,21 @@ import { InventoryItem, ItemFormData, StockStatus } from '../../models/inventory
                             </select>
                         </div>
                     </div>
+                    
                     <div class="form-group full-width">
                         <label for="comment">Comment (Optional)</label>
                         <textarea 
                             id="comment" 
-                            [(ngModel)]="formData.comment" 
-                            name="comment"
+                            formControlName="comment"
                             rows="3"
                             placeholder="Additional notes about this item..."></textarea>
                     </div>
+                    
                     <div class="form-buttons">
-                        <button type="submit" class="btn btn-primary">
+                        <button 
+                            type="submit" 
+                            class="btn btn-primary"
+                            [disabled]="itemForm.invalid">
                             {{ editingItem() ? 'Update Item' : 'Add Item' }}
                         </button>
                         @if (editingItem()) {
@@ -274,6 +359,29 @@ import { InventoryItem, ItemFormData, StockStatus } from '../../models/inventory
             border-bottom: 2px solid #e2e8f0;
         }
 
+        /* Validation Summary */
+        .validation-summary {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .validation-summary h4 {
+            color: #92400e;
+            margin-bottom: 0.5rem;
+        }
+
+        .validation-summary ul {
+            color: #78350f;
+            margin-left: 1.5rem;
+        }
+
+        .validation-summary li {
+            margin-bottom: 0.25rem;
+        }
+
         .table-header {
             display: flex;
             justify-content: space-between;
@@ -334,6 +442,24 @@ import { InventoryItem, ItemFormData, StockStatus } from '../../models/inventory
             cursor: not-allowed;
         }
 
+        /* Invalid input styling */
+        .form-group input.is-invalid,
+        .form-group select.is-invalid {
+            border-color: #ef4444;
+        }
+
+        .form-group input.is-invalid:focus,
+        .form-group select.is-invalid:focus {
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+        }
+
+        /* Error text */
+        .error-text {
+            color: #ef4444;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+        }
+
         .form-buttons {
             display: flex;
             gap: 1rem;
@@ -350,12 +476,17 @@ import { InventoryItem, ItemFormData, StockStatus } from '../../models/inventory
             transition: all 0.2s ease;
         }
 
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .btn-primary {
             background: #2563eb;
             color: white;
         }
 
-        .btn-primary:hover {
+        .btn-primary:hover:not(:disabled) {
             background: #1d4ed8;
         }
 
@@ -566,9 +697,10 @@ import { InventoryItem, ItemFormData, StockStatus } from '../../models/inventory
         }
     `]
 })
-export class InventoryComponent {
-    // Inject service using inject()
+export class InventoryComponent implements OnInit {
+    // Inject service and FormBuilder
     private inventoryService = inject(InventoryService);
+    private fb = inject(FormBuilder);
 
     // Reactive signals
     readonly items = this.inventoryService.inventory;
@@ -582,26 +714,47 @@ export class InventoryComponent {
     readonly stockStatuses = this.inventoryService.stockStatuses;
     readonly popularOptions = this.inventoryService.popularOptions;
 
-    // Form data
-    formData: ItemFormData = this.getEmptyForm();
+    // Reactive Form with Validators
+    itemForm!: FormGroup;
 
-    private getEmptyForm(): ItemFormData {
-        return {
-            itemId: '',
-            itemName: '',
-            category: 'Electronics',
-            quantity: 0,
-            price: 0,
-            supplierName: '',
-            stockStatus: 'In Stock',
-            popularItem: 'No',
-            comment: ''
-        };
+    ngOnInit(): void {
+        this.initForm();
+    }
+
+    private initForm(): void {
+        this.itemForm = this.fb.group({
+            itemId: ['', [
+                Validators.required,
+                Validators.pattern(/^[A-Za-z]{2,4}-\d{3,4}$/)
+            ]],
+            itemName: ['', [
+                Validators.required,
+                Validators.minLength(2),
+                Validators.maxLength(100)
+            ]],
+            category: ['', Validators.required],
+            quantity: [0, [
+                Validators.required,
+                Validators.min(0)
+            ]],
+            price: [0, [
+                Validators.required,
+                Validators.min(0.01)
+            ]],
+            supplierName: ['', [
+                Validators.required,
+                Validators.minLength(2),
+                Validators.maxLength(100)
+            ]],
+            stockStatus: ['', Validators.required],
+            popularItem: ['', Validators.required],
+            comment: ['', Validators.maxLength(500)]
+        });
     }
 
     editItem(item: InventoryItem): void {
         this.editingItem.set(item);
-        this.formData = {
+        this.itemForm.patchValue({
             itemId: item.itemId,
             itemName: item.itemName,
             category: item.category,
@@ -611,26 +764,43 @@ export class InventoryComponent {
             stockStatus: item.stockStatus,
             popularItem: item.popularItem,
             comment: item.comment || ''
-        };
+        });
+        // Disable itemId field when editing
+        this.itemForm.get('itemId')?.disable();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     cancelEdit(): void {
         this.editingItem.set(null);
-        this.formData = this.getEmptyForm();
+        this.itemForm.reset({
+            quantity: 0,
+            price: 0
+        });
+        this.itemForm.get('itemId')?.enable();
     }
 
     onSubmit(): void {
+        if (this.itemForm.invalid) {
+            this.itemForm.markAllAsTouched();
+            return;
+        }
+
+        const formValue = this.itemForm.getRawValue() as ItemFormData;
+
         if (this.editingItem()) {
             // Update mode
             const originalName = this.editingItem()!.itemName;
-            const result = this.inventoryService.updateItem(originalName, this.formData);
+            const result = this.inventoryService.updateItem(originalName, formValue);
             if (result.success) {
                 this.cancelEdit();
             }
         } else {
             // Add mode
-            this.inventoryService.addItem(this.formData);
+            this.inventoryService.addItem(formValue);
+            this.itemForm.reset({
+                quantity: 0,
+                price: 0
+            });
         }
     }
 
